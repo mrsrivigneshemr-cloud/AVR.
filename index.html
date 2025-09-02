@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVR L-SET R-SET Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+        }
+
+        .mobile-container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 25px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px 20px;
+            text-align: center;
+            color: white;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header .subtitle {
+            font-size: 0.9em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-section {
+            padding: 25px 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: block;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1.1em;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .calculate-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 0 20px 0;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .calculate-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .calculate-button:active {
+            transform: translateY(-1px);
+        }
+
+        .results-section {
+            display: none;
+            padding: 0 20px 25px 20px;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 15px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .result-icon {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        .result-title {
+            font-weight: 700;
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-value {
+            font-size: 2em;
+            font-weight: 800;
+            margin: 10px 0;
+            text-align: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 1;
+        }
+
+        .result-formula {
+            font-size: 0.85em;
+            opacity: 0.9;
+            text-align: center;
+            font-style: italic;
+            position: relative;
+            z-index: 1;
+        }
+
+        .lset-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .rset-card {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa726 100%);
+        }
+
+        .dev-card {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            margin-bottom: 20px;
+        }
+
+        .factory-setting {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 18px;
+            margin: 20px 20px 25px 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .factory-setting .icon {
+            font-size: 2em;
+            margin-bottom: 8px;
+        }
+
+        .factory-setting .title {
+            font-weight: 700;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .factory-setting .value {
+            font-size: 1.3em;
+            font-weight: 800;
+        }
+
+        .divider {
+            height: 3px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            margin: 0 20px;
+            border-radius: 2px;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38ef7d;
+            margin-left: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚡ AVR Calculator</h1>
+            <div class="subtitle">L-SET & R-SET Professional Tool</div>
+        </div>
+
+        <!-- Input Form -->
+        <div class="form-section">
+            <div class="input-group">
+                <label class="input-label" for="avrPtVoltage">
+                    🔧 AVR PT VOLTAGE
+                </label>
+                <input type="number" id="avrPtVoltage" class="input-field" 
+                       placeholder="Enter AVR PT Voltage (e.g., 106)" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label class="input-label" for="incomingVoltage">
+                    ⚡ INCOMING VOLTAGE (49,50)
+                </label>
+                <input type="number" id="incomingVoltage" class="input-field" 
+                       placeholder="Enter Incoming Voltage (e.g., 240)" step="0.1">
+            </div>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label class="input-label" for="maxVoltage">
+                        📈 MAX VOLTAGE
+                    </label>
+                    <input type="number" id="maxVoltage" class="input-field" 
+                           placeholder="Max (e.g., 430)" step="0.1">
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label" for="minVoltage">
+                        📉 MIN VOLTAGE
+                    </label>
+                    <input type="number" id="minVoltage" class="input-field" 
+                           placeholder="Min (e.g., 410)" step="0.1">
+                </div>
+            </div>
+
+            <button class="calculate-button" onclick="calculateAVR()">
+                🚀 Calculate L-SET & R-SET
+            </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Loading Indicator -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Calculating...</div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="results">
+            <!-- L-SET Card -->
+            <div class="result-card lset-card">
+                <div class="result-header">
+                    <div class="result-icon">🔺</div>
+                    <div class="result-title">L-SET (Max Setting)</div>
+                    <div class="status-indicator"></div>
+                </div>
+                <div class="result-value" id="lsetValue">-</div>
+                <div class="result-formula" id="lsetFormula">-</div>
+            </div>
+
+            <!-- R-SET Card -->
+            <div class="result-card rset-card">
+                <div class="result-header">
+                    <div class="result-icon">🔻</div>
+                    <div class="result-title">R-SET (Min Setting)</div>
+                    <div class="status-indicator"></div>
+                </div>
+                <div class="result-value" id="rsetValue">-</div>
+                <div class="result-formula" id="rsetFormula">-</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculateAVR() {
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('results').classList.remove('show');
+
+            // Simulate calculation delay for professional feel
+            setTimeout(() => {
+                // Get input values
+                const avrPtVoltage = parseFloat(document.getElementById('avrPtVoltage').value);
+                const incomingVoltage = parseFloat(document.getElementById('incomingVoltage').value);
+                const maxVoltage = parseFloat(document.getElementById('maxVoltage').value);
+                const minVoltage = parseFloat(document.getElementById('minVoltage').value);
+
+                // Validate inputs
+                if (isNaN(avrPtVoltage) || isNaN(incomingVoltage) || isNaN(maxVoltage) || isNaN(minVoltage)) {
+                    alert('⚠️ Please enter valid numbers for all fields!');
+                    document.getElementById('loading').classList.remove('show');
+                    return;
+                }
+
+                if (avrPtVoltage <= 0 || incomingVoltage <= 0) {
+                    alert('⚠️ AVR PT Voltage and Incoming Voltage must be greater than 0!');
+                    document.getElementById('loading').classList.remove('show');
+                    return;
+                }
+
+                if (maxVoltage <= minVoltage) {
+                    alert('⚠️ Max Voltage must be greater than Min Voltage!');
+                    document.getElementById('loading').classList.remove('show');
+                    return;
+                }
+
+                // Calculate DEV (Deviation)
+                const dev = incomingVoltage / avrPtVoltage;
+
+                // Calculate L-SET (Max / Dev)
+                const lset = maxVoltage / dev;
+
+                // Calculate R-SET (Min / Dev)  
+                const rset = minVoltage / dev;
+
+                // Display results (only L-SET and R-SET, no DEV shown)
+                document.getElementById('lsetValue').textContent = lset.toFixed(1);
+                document.getElementById('lsetFormula').textContent = `Max: ${maxVoltage}V → L-SET: ${lset.toFixed(1)}`;
+
+                document.getElementById('rsetValue').textContent = rset.toFixed(1);
+                document.getElementById('rsetFormula').textContent = `Min: ${minVoltage}V → R-SET: ${rset.toFixed(1)}`;
+
+                // Hide loading and show results
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('results').classList.add('show');
+
+                // Scroll to results
+                setTimeout(() => {
+                    document.getElementById('results').scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'start' 
+                    });
+                }, 300);
+            }, 800);
+        }
+
+        // Add enter key support
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculateAVR();
+            }
+        });
+
+        // Input field focus effects
+        const inputs = document.querySelectorAll('.input-field');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.style.transform = 'scale(1.02)';
+            });
+            
+            input.addEventListener('blur', function() {
+                this.parentElement.style.transform = 'scale(1)';
+            });
+        });
+
+        // Button press effect
+        document.querySelector('.calculate-button').addEventListener('mousedown', function() {
+            this.style.transform = 'scale(0.98)';
+        });
+
+        document.querySelector('.calculate-button').addEventListener('mouseup', function() {
+            this.style.transform = 'scale(1)';
+        });
+    </script>
+</body>
+</html>
